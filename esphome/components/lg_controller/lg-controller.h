@@ -781,8 +781,8 @@ private:
         // Byte 12.
         send_buf_[12] = calc_checksum(send_buf_);
 
-        ESP_LOGD(TAG, "sending %s", format_hex_pretty(send_buf_, MsgLen).c_str());
-        UARTDevice::write_array(send_buf_, MsgLen);
+        char hex_buf[3 * MsgLen];
+        ESP_LOGD(TAG, "sending %s", format_hex_pretty_to(hex_buf, sizeof(hex_buf), send_buf_, MsgLen));
 
         pending_status_change_ = false;
         pending_send_ = PendingSendKind::Status;
@@ -834,7 +834,8 @@ private:
 
         send_buf_[12] = calc_checksum(send_buf_);
 
-        ESP_LOGD(TAG, "sending %s", format_hex_pretty(send_buf_, MsgLen).c_str());
+        char hex_buf[3 * MsgLen];
+        ESP_LOGD(TAG, "sending %s", format_hex_pretty_to(hex_buf, sizeof(hex_buf), send_buf_, MsgLen));
         UARTDevice::write_array(send_buf_, MsgLen);
 
         pending_type_a_settings_change_ = false;
@@ -869,7 +870,8 @@ private:
 
         send_buf_[12] = calc_checksum(send_buf_);
 
-        ESP_LOGD(TAG, "sending %s", format_hex_pretty(send_buf_, MsgLen).c_str());
+        char hex_buf[3 * MsgLen];
+        ESP_LOGD(TAG, "sending %s", format_hex_pretty_to(hex_buf, sizeof(hex_buf), send_buf_, MsgLen));
         UARTDevice::write_array(send_buf_, MsgLen);
 
         pending_type_b_settings_change_ = false;
@@ -878,7 +880,8 @@ private:
     }
 
     void process_message(const uint8_t* buffer, bool* had_error) {
-        ESP_LOGD(TAG, "received %s", format_hex_pretty(buffer, MsgLen).c_str());
+        char hex_buf[3 * MsgLen];
+        ESP_LOGD(TAG, "received %s", format_hex_pretty_to(hex_buf, sizeof(hex_buf), buffer, MsgLen));
 
         if (calc_checksum(buffer) != buffer[12]) {
             // When initializing, the unit sends an all-zeroes message as padding between
@@ -943,9 +946,10 @@ private:
 
     void process_status_message(MessageSender sender, const uint8_t* buffer, bool* had_error) {
         // If we just had a failure, ignore this messsage because it might be invalid too.
+        char hex_buf[3 * MsgLen];
         if (*had_error) {
             ESP_LOGE(TAG, "ignoring due to previous error %s",
-                     format_hex_pretty(buffer, MsgLen).c_str());
+                     format_hex_pretty_to(hex_buf, sizeof(hex_buf), buffer, MsgLen));
             return;
         }
 
@@ -1313,10 +1317,12 @@ private:
             return;
         }
 
+        char hex_buf[3 * sizeof(recv_buf_)];
+        
         if (recv_buf_len_ > 0) {
             if (millis() - last_recv_millis_ > 15 * 1000) {
                 ESP_LOGE(TAG, "discarding incomplete data %s",
-                         format_hex_pretty(recv_buf_, recv_buf_len_).c_str());
+                         format_hex_pretty_to(hex_buf, sizeof(hex_buf), recv_buf_, recv_buf_len_));
                 recv_buf_len_ = 0;
             }
             return;
